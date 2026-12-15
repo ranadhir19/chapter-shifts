@@ -1,0 +1,922 @@
+{
+  "pack_id": "csb-1.02",
+  "schema_version": 1,
+  "title": "Tuesday at the Desk",
+  "course": "AI and Cybersecurity for Beginners",
+  "topic_code": "CSB 1.02",
+  "topic_title": "Passwords, passkeys and MFA in the AI era",
+  "firm": {
+    "name": "Bramble & Hart LLP",
+    "description": "A 40-person chartered accountancy firm. There is no security team. There is you: the person everyone walks over to when something on a screen looks odd. Today, that makes you the security desk."
+  },
+  "briefing": "Tuesday. Yesterday you finished the firm's account-security lesson: guessing costs, password managers, passkeys, and the one sentence that runs the whole day — never trust, always verify. Today the firm finds out whether any of it stuck. Alerts will arrive in the queue on the left. Open the evidence before you decide: looking costs minutes from your shift budget, and the queue will not wait, but a decision made from a headline is a guess wearing a uniform. Some alerts are attacks. Some are just Tuesday. Passing the ordinary ones through cleanly is worth as much as catching the real ones. At the end of the shift you will set the firm's account policy — and then read the debrief, which is where today actually gets taught.",
+  "budget_minutes": 70,
+  "objectives": [
+    {
+      "id": "a",
+      "text": "Compute and compare guessing cost for three password styles",
+      "planning_ref": "CSB 1.02 objective (a)"
+    },
+    {
+      "id": "b",
+      "text": "Explain credential stuffing vs password spraying vs brute force",
+      "planning_ref": "CSB 1.02 objective (b)"
+    },
+    {
+      "id": "c",
+      "text": "Set up a password manager and passkey, and state why one-time codes can be relayed but passkeys resist phishing",
+      "planning_ref": "CSB 1.02 objective (c)"
+    },
+    {
+      "id": "d",
+      "text": "State zero trust in one sentence and apply it to a home or small-team setup",
+      "planning_ref": "CSB 1.02 objective (d)"
+    },
+    {
+      "id": "e",
+      "text": "Explain encryption, what a key is, and in-transit vs at-rest",
+      "planning_ref": "CSB 1.02 objective (e)"
+    }
+  ],
+  "beats": [
+    {
+      "id": "beat-01-login-storm",
+      "time": "09:12",
+      "kind": "alert",
+      "truth": "attack",
+      "title": "The overnight login storm",
+      "alert_text": "The sign-in service reports 4,000 failed logins between 02:00 and 04:30 last night. Not one of them succeeded. The pattern is in the logs, if you read them before you reach for a response.",
+      "objectives": [
+        "b"
+      ],
+      "evidence": [
+        {
+          "id": "ev-accounts-pattern",
+          "label": "Sign-in log: which accounts were tried",
+          "cost_minutes": 4,
+          "diagnostic_value": 3,
+          "content": "Failed sign-ins, 02:00-04:30. Distinct accounts tried: 214 (nearly every mailbox in the firm). Attempts per account: 3 to 5, never more. The same four passwords appear again and again across different accounts: the firm's name with a year, a season with a year, and two of the most common passwords on public breach lists.",
+          "why_it_matters": "This is the shape of the whole attack: many accounts, a few passwords each. One password tried against everybody is spraying; thousands of passwords against one account would be brute force; known email-and-password pairs from an old breach would be stuffing. The response follows from the shape, so the shape had to be read first."
+        },
+        {
+          "id": "ev-one-account",
+          "label": "Sign-in log: one account in detail",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "Account s.whitfield (managing partner): 4 failed attempts, 4 different passwords, spread over 40 minutes. Then the attempts moved on to the next account. Nobody camped on her account.",
+          "why_it_matters": "Four tries and gone rules out brute force against the partner. A brute-force attack stays on one account and hammers it; this visitor was skimming across the whole firm."
+        },
+        {
+          "id": "ev-origin",
+          "label": "Where the attempts came from",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "Three source addresses, all consumer VPN exit points in other countries. None matches the office, any partner's home address, or the firm's payroll provider.",
+          "why_it_matters": "The attempts are not a colleague locked out at 3 a.m. Foreign VPN exits plus firm-wide targeting says automated and external, which raises the value of throttling at the door rather than interviewing staff."
+        },
+        {
+          "id": "ev-breach-note",
+          "label": "Front-desk note: last year's breach email",
+          "cost_minutes": 5,
+          "diagnostic_value": 1,
+          "content": "A note from last spring: a staff member's personal email address appeared in a public breach-list notification. The firm reminded everyone to use unique passwords at the time. No record of which accounts, if any, shared that password.",
+          "why_it_matters": "Useful background, but it does not change what last night was. Stuffing needs working pairs and usually lands some successes; last night landed none. This note explains why the firm should care, not what the pattern is."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-name-spraying",
+          "label": "Name it password spraying: rate-limit sign-ins, watch for the first success, and warn staff that a handful of common passwords are being tried against everyone",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Correct on both halves: the name matches the evidence (many accounts, few shared passwords, no camping), and the response fits it — slow the door down, and treat the first success, when it comes, as the real alarm."
+        },
+        {
+          "id": "act-name-stuffing",
+          "label": "Name it credential stuffing: force a password reset for the whole firm this morning",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "Safe, but it misreads the pattern and pays for the misreading with a firm-wide reset. Stuffing replays known email-and-password pairs from an old breach and usually scores some successes; last night scored none, and the same four passwords across 214 accounts is the spraying signature. Resets are not free: a surprise reset morning is also the morning staff accept the first 'reset your password' email a stranger sends them."
+        },
+        {
+          "id": "act-name-brute",
+          "label": "Name it brute force against the managing partner: lock her account only",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "The log disagrees: her account saw four attempts and the visitor moved on. Locking one account leaves the other 213 doors exactly as they were, and the spray continues tonight against everyone else."
+        },
+        {
+          "id": "act-dismiss-storm",
+          "label": "Dismiss it: no login succeeded, so no harm was done",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "Zero successes is luck, not safety. Spraying is a search for the one account still using a common password; the searcher only needs to be right once, and they now know the firm's account names are guessable and its door is unthrottled."
+        }
+      ],
+      "debrief_concept": "Credential stuffing, spraying and brute force are three different shapes of the same hunger. The shape is visible in two numbers — how many accounts, how many passwords each — and the right response is the one that fits the shape you actually saw.",
+      "lesson_ref": {
+        "part": "Part 1 — Learning Session",
+        "segment": "One leak, a million logins",
+        "label": "CSB 1.02 Part 1: stuffing, spraying and brute force",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-02-new-starter",
+      "time": "09:47",
+      "kind": "alert",
+      "truth": "benign",
+      "title": "The locked-out new starter",
+      "alert_text": "Dev Patel, who started on Monday, is locked out after six failed sign-ins at 08:55. He is standing at the front desk, apologising to the receptionist.",
+      "objectives": [
+        "d"
+      ],
+      "evidence": [
+        {
+          "id": "ev-dev-log",
+          "label": "Sign-in log for d.patel",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "Six failures from the office's own address, username correct every time. The password attempts are near-misses of each other: the same word with the first letter alternating case, and once with a trailing exclamation mark. Then a successful sign-in pattern stops — the account locked at the sixth failure.",
+          "why_it_matters": "Near-miss passwords from the office address is a person fighting their keyboard, not an attacker. An attacker guessing would vary the password widely; a person with Caps Lock trouble varies it exactly like this."
+        },
+        {
+          "id": "ev-dev-paperwork",
+          "label": "Starter paperwork",
+          "cost_minutes": 2,
+          "diagnostic_value": 2,
+          "content": "HR form: Dev Patel, admin assistant, start date Monday. Account created Friday by the office manager. His manager confirmed his first-week schedule in writing yesterday.",
+          "why_it_matters": "The account, the person and the start date all line up. Nothing about this account is unexpected except that its owner is new to it."
+        },
+        {
+          "id": "ev-dev-badge",
+          "label": "Receptionist's note",
+          "cost_minutes": 2,
+          "diagnostic_value": 2,
+          "content": "Reception confirms: the man at the desk is the same man photographed for his staff badge on Monday morning. He has the badge on a lanyard. He seems mostly embarrassed.",
+          "why_it_matters": "Verification does not have to be technical. A face matched to a badge, in person, is an independent channel — the same move that defeats a phone pretext later today, in its friendliest form."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-dev-verify-unlock",
+          "label": "Verify him in person against his badge, unlock the account, and sit with him while he sets a fresh passphrase",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Verified first, helped second, in that order — and the help ends with a passphrase he chose at the desk, not a temporary password travelling by email."
+        },
+        {
+          "id": "act-dev-email-reset",
+          "label": "Reset his password and email the new one to the personal address on his HR form",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "He gets working again, but the firm's new credential just travelled to an inbox the firm does not control, and nobody verified the person who will read it. The in-person check cost three minutes and closed both holes."
+        },
+        {
+          "id": "act-dev-refuse",
+          "label": "Keep the account locked and report him: six failures is an attack pattern",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "This is the false alarm with a human cost: a new starter loses his second morning and learns that the security desk is where help goes to be refused. Six failures was the shape of the event; the log said whose shape it was."
+        }
+      ],
+      "debrief_concept": "Zero trust says never trust, always verify — it does not say never help. Verification is what makes the help safe: badge, log and paperwork agreed, so the unlock was a decision, not a favour.",
+      "lesson_ref": {
+        "part": "Part 1 — Learning Session",
+        "segment": "Zero trust in one sentence",
+        "label": "CSB 1.02 Part 1: never trust, always verify",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-03-mfa-fatigue",
+      "time": "10:05",
+      "kind": "alert",
+      "truth": "attack",
+      "title": "The approval she did not mean to give",
+      "alert_text": "Priya Nair, who runs payroll, approved a sign-in prompt at 09:58 that she says she did not start. Her words to the front desk: 'My phone buzzed all morning. I thought the new system was glitching.'",
+      "objectives": [
+        "c"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prompt-history",
+          "label": "Approval prompt history",
+          "cost_minutes": 4,
+          "diagnostic_value": 3,
+          "content": "Seven push approval prompts to Priya's phone between 09:12 and 09:57, each from a sign-in attempt in another city. The first six were ignored or denied. The seventh, at 09:58, was approved.",
+          "why_it_matters": "Seven prompts is not a glitch; it is a siege. This is MFA fatigue run by the book — keep asking until a tired human says yes to make it stop — and it means the attacker already has Priya's password. The prompt was the only wall left, and it has a person in it."
+        },
+        {
+          "id": "ev-priya-chat",
+          "label": "Priya's messages to the office chat",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "09:31 — 'is anyone else's phone buzzing for sign-in codes?' 09:52 — 'it won't stop, is it the update?' 09:59 — 'i pressed approve, it stopped, was that wrong?'",
+          "why_it_matters": "She asked twice and got no answer, then solved the noise the only way the system offered her. The lesson is not that Priya failed; it is that an approval prompt gives the person under attack no tool except endurance. That is why the fix is a better factor, not a sterner talk."
+        },
+        {
+          "id": "ev-session-list",
+          "label": "Active sessions on Priya's account",
+          "cost_minutes": 4,
+          "diagnostic_value": 2,
+          "content": "Two sessions. One from the office, started 08:47. One from the other city, started 09:58 — the approved prompt — still active now. Note from the system help page: changing a password does not end existing sessions on this system.",
+          "why_it_matters": "The approved prompt minted a session, and the session is the attacker's foothold: live, inside, and immune to a password change. Whatever else happens this morning, that session has to die. A response that skips revoking it has skipped the incident."
+        },
+        {
+          "id": "ev-priya-password",
+          "label": "Priya's password history",
+          "cost_minutes": 3,
+          "diagnostic_value": 1,
+          "content": "Password last changed in March. In a training session last month Priya mentioned, laughing, that her work password is 'the same idea as' the one she uses for online shopping.",
+          "why_it_matters": "Background, not the emergency. A reused password is probably how the attacker got the first factor — it is why last night's spraying matters — but knowing it does not change the next ten minutes. The session does."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-fatigue-full",
+          "label": "Revoke all of Priya's sessions now, reset her password with her at the desk, and enrol her passkey before she signs in again",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "All three moves, in the right order: kill the foothold (revoke), replace the stolen factor (reset), then close the hole the attack walked through (a passkey cannot be fatigue-approved into the wrong hands — it answers only the real sign-in, from her device)."
+        },
+        {
+          "id": "act-fatigue-reset-only",
+          "label": "Reset her password and tell her never to approve a prompt she did not start",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": "fatigue_session_alive",
+          "debrief_note": "The password changed; the incident did not end. The session list said it plainly: on this system a password change does not end existing sessions, so the attacker's 09:58 session is still live. Watch the queue this afternoon. And 'never approve' is advice the morning already disproved — she held out six times."
+        },
+        {
+          "id": "act-fatigue-monitor",
+          "label": "Ask Priya to keep an eye on it and approve nothing else today",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": "fatigue_session_alive",
+          "debrief_note": "This leaves a live attacker session on the payroll account and calls it a plan. The attacker does not need another approval — they already have the one thing approvals were guarding. Something will arrive in the queue this afternoon, and it will have this decision's name on it."
+        }
+      ],
+      "debrief_concept": "A one-time approval can be worn down because it asks a person to be a wall. A passkey cannot be relayed or fatigue-approved: it is bound to the real site and the real device, so there is no prompt to surrender. When a factor fails, replace the factor — do not just warn the human.",
+      "lesson_ref": {
+        "part": "Part 2 — Whiteboard",
+        "segment": "Board B2: the code-relay timeline; Board B3: the passkey handshake",
+        "label": "CSB 1.02 Part 2: why codes relay and passkeys resist",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-04-partner-phone",
+      "time": "10:58",
+      "kind": "alert",
+      "truth": "benign",
+      "title": "The partner's new phone",
+      "alert_text": "A sign-in to the document store from a new phone model for s.whitfield at 10:41, approved by push prompt. New device, same managing partner.",
+      "objectives": [
+        "d"
+      ],
+      "evidence": [
+        {
+          "id": "ev-change-request",
+          "label": "Internal change request",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "Form submitted yesterday through the firm's own forms system, by s.whitfield: 'Phone replaced under insurance, cracked screen. New device arriving tomorrow; I will enrol it in the morning.' Approved by the office manager the same day.",
+          "why_it_matters": "The change was announced before it happened, through the firm's own channel. An attacker does not file paperwork the day before — this is what an expected change looks like, and recognising the shape is the skill."
+        },
+        {
+          "id": "ev-device-record",
+          "label": "Device enrolment record",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "New device enrolled 10:35 today; model matches the alert. The old device was removed from the account at enrolment. Sign-in followed six minutes later.",
+          "why_it_matters": "Enrolment before sign-in, old device removed, models matching — the sequence is the tidy one. Compare it with this morning's other approval, where nothing matched anything."
+        },
+        {
+          "id": "ev-assistant-note",
+          "label": "Assistant's note in the team chat",
+          "cost_minutes": 2,
+          "diagnostic_value": 1,
+          "content": "Yesterday, 16:20 — 'Sandra's phone met the office steps. New one comes tomorrow, expect a morning of password grumbling.'",
+          "why_it_matters": "Corroboration, not proof — a chat note could be written by anyone with chat access. It agrees with the form and the enrolment record, and agreement across independent records is what turns three weak signals into one sound verdict."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-phone-confirm",
+          "label": "Ring Sandra on her usual number to confirm, then close the alert as an expected change",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Paperwork matched, records matched, and you still made the one call that turns a probable-benign into a verified-benign. That call is zero trust working as intended — it costs a minute and it is why this alert can be closed with a clear conscience."
+        },
+        {
+          "id": "act-phone-close",
+          "label": "Close the alert: the paperwork matches, no call needed",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "Probably fine, and 'probably' is doing real work in that sentence. Forms can be filed by anyone who reaches the account. The verification call is the difference between filing an alert and closing one."
+        },
+        {
+          "id": "act-phone-revoke",
+          "label": "Revoke the new device and require full re-verification at the office tomorrow",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "A false alarm with a managing partner's client files on the other side of it. Caution that ignores matching evidence is not caution; it is noise, and a desk that cries wolf at paperwork will be ignored on the morning the paperwork does not match."
+        }
+      ],
+      "debrief_concept": "Verification cuts both ways: it is how attacks get stopped and how innocent changes get cleared without drama. The goal is a desk that checks — not a desk that blocks.",
+      "lesson_ref": {
+        "part": "Part 2 — Whiteboard",
+        "segment": "Board B4: zero trust, a building where every door checks ID",
+        "label": "CSB 1.02 Part 2: zero trust applied kindly",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-05-padlock-site",
+      "time": "11:40",
+      "kind": "alert",
+      "truth": "attack",
+      "title": "The padlock that proves too little",
+      "alert_text": "Tom Ellery, junior accountant, forwards a page and a question: 'Payroll emailed a new login page this morning. It has the padlock. Safe to type my password?' The page is still open on his screen.",
+      "objectives": [
+        "e",
+        "c"
+      ],
+      "evidence": [
+        {
+          "id": "ev-site-address",
+          "label": "The page's address",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "Address bar: portal-northgatepayroll-login.com. The firm's real payroll provider signs in at portal.northgatepayroll.co.uk. Similar words, different address, registered eleven days ago.",
+          "why_it_matters": "This is the whole case in one line. The padlock speaks about the connection to this address; the address is not the provider's. Everything else today is commentary on that single fact."
+        },
+        {
+          "id": "ev-site-cert",
+          "label": "The certificate details",
+          "cost_minutes": 4,
+          "diagnostic_value": 3,
+          "content": "Certificate: valid, issued yesterday by a free automated issuer, to portal-northgatepayroll-login.com. The browser's verdict: 'Connection is secure.' The certificate names the lookalike address and no organisation — domain-validated certificates check control of the address, nothing more.",
+          "why_it_matters": "The certificate is genuine and the browser is telling the truth: the road to that address is encrypted. Encryption protects the journey, not the destination. A valid certificate on the wrong address is a locked door on the wrong house."
+        },
+        {
+          "id": "ev-site-email",
+          "label": "The email that sent him there",
+          "cost_minutes": 4,
+          "diagnostic_value": 2,
+          "content": "Display name: 'Northgate Payroll'. Actual sender: an unrelated free-mail account. Subject: 'Action required: re-confirm your payroll login today.' The real provider's past emails came from its own domain and never used same-day deadlines.",
+          "why_it_matters": "Authority plus urgency, the two oldest levers, wrapped around a link. On its own the email is suspicious; next to the address evidence it is the delivery mechanism of a credential theft, caught one question before it worked."
+        },
+        {
+          "id": "ev-site-bookmark",
+          "label": "The firm's bookmark list",
+          "cost_minutes": 2,
+          "diagnostic_value": 2,
+          "content": "Bookmarked and pinned in the staff handbook: 'Payroll — portal.northgatepayroll.co.uk. Always arrive from this bookmark, never from an email link.'",
+          "why_it_matters": "The firm already owned the defence; it just had to be used. A bookmark is a decision made once, calmly, that protects every later hurried morning."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-padlock-road",
+          "label": "Stop him: the padlock proves the road to that address is private, not that the address is Northgate's. Report the email, and have him sign in from the bookmark instead",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "The road-versus-destination distinction, applied at the exact moment it was worth a payroll password. Tom asked before typing — the habit the whole chapter exists to build — and the answer named the reason, not just the verdict, so he can make this call himself next time."
+        },
+        {
+          "id": "act-padlock-call",
+          "label": "Have Tom phone Northgate on the number from a previous genuine statement and ask whether they changed their login page",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "Verification through an independent channel is a sound instinct and it would reach the same answer by lunch. It is second-best only because the evidence already answered the question: the address is wrong, and 'the address is wrong' is a complete reason to stop, teachable in one sentence."
+        },
+        {
+          "id": "act-padlock-type",
+          "label": "Tell him the padlock means it is safe — but to change his password right after logging in, just in case",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "The padlock means the password would travel privately — to whoever owns the lookalike address. Changing it afterwards does not un-send it, and the attacker can use it, or relay the session, in the minutes between. This is the misconception the chapter exists to retire: encryption in transit protects data on the road; it cannot vouch for who is waiting at the end of it."
+        }
+      ],
+      "debrief_concept": "Encryption scrambles data with a key so that only the intended reader can unscramble it. In transit, it guards the road between you and an address. It has never once guaranteed that the address deserves your trust — the padlock is a promise about the road, not the destination.",
+      "lesson_ref": {
+        "part": "Part 2 — Whiteboard",
+        "segment": "Board B5: road vs vault — encryption in transit and at rest",
+        "label": "CSB 1.02 Part 2: the padlock's real promise",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-06-update-prompt",
+      "time": "12:26",
+      "kind": "alert",
+      "truth": "attack",
+      "title": "The update that arrived by email",
+      "alert_text": "Two staff have an email: 'LedgerWorks — mandatory security update 14.2. Install within 24 hours to keep your licence active,' with a download button. One junior has already downloaded the file. He has not run it. Yet.",
+      "objectives": [
+        "d"
+      ],
+      "evidence": [
+        {
+          "id": "ev-update-sender",
+          "label": "The email's sender and headers",
+          "cost_minutes": 4,
+          "diagnostic_value": 3,
+          "content": "Display name 'LedgerWorks Support'. Actual sending domain: ledgerworks-updates.com, registered nine days ago. The gateway's authentication checks fail for it. The firm's vendor correspondence has always come from ledgerworks.com.",
+          "why_it_matters": "Same test as this morning's lure and this afternoon's genuine reset: the claimed identity and the actual one disagree. A vendor's name in a display field is a costume; the sending domain is the face underneath."
+        },
+        {
+          "id": "ev-update-changelog",
+          "label": "The vendor's change log (bookmarked page)",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "Reached from the firm's bookmark: version 14.2 is real, released today, and fixes a flaw in the invoice-import feature that could let a crafted file run code. The page states, in bold: 'Updates are delivered only through the in-app updater. We never email download links.'",
+          "why_it_matters": "The version is genuine and the delivery is false — both halves matter. The vendor's own page, reached by your channel, settles both: 14.2 exists and needs installing, and this email is not how it arrives."
+        },
+        {
+          "id": "ev-update-file",
+          "label": "The downloaded file",
+          "cost_minutes": 4,
+          "diagnostic_value": 2,
+          "content": "File on the junior's machine: 'LedgerWorks_14.2_Setup.exe', unsigned. Its checksum does not match the checksum the vendor publishes on the change-log page for the genuine 14.2 installer.",
+          "why_it_matters": "A version number is just text anyone can type. A checksum is the vendor putting a fingerprint on the real file; this file's fingerprint is somebody else's. The junior did one thing exactly right: he stopped before running it."
+        },
+        {
+          "id": "ev-update-inapp",
+          "label": "The in-app updater",
+          "cost_minutes": 2,
+          "diagnostic_value": 1,
+          "content": "The installed application's own updater, checked on the second machine, also offers version 14.2, signed by the vendor, at its usual weekly check.",
+          "why_it_matters": "Corroboration: the genuine update exists and is waiting in the genuine channel. Nothing about today requires choosing between safety and patching — only between channels."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-update-full",
+          "label": "Quarantine the downloaded file, report the email — and install the genuine 14.2 through the in-app updater today",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Both halves, again: the lure dies and the hole closes. A fake invitation to a real update is two events wearing one subject line, and this response treats them as two events. The junior also learns that stopping before running the file was the save of the day — say so to him."
+        },
+        {
+          "id": "act-update-delete",
+          "label": "Delete the file and block the sender; leave the update itself for Friday",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "The attack is stopped and the vulnerability is not: the change log said the flaw is in invoice import, in a firm that imports invoices, and the firm's own rule sends confirmed security fixes out the same day. Rejecting the fake delivery was the first half of the job."
+        },
+        {
+          "id": "act-update-run",
+          "label": "Let the junior run it: the version number matches the real release",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "The version number matching is the trap working as designed — the attacker read the same public change log you did. The checksum did not match, the sender was not the vendor, and the vendor had said in bold that it never emails links. Three tells were open on the tray; the file ran anyway."
+        }
+      ],
+      "debrief_concept": "A real update and a fake invitation to it are different objects. Attackers borrow true facts — real version numbers, real deadlines, real payment runs — because truth is the cheapest costume. Verify the channel, then take the genuine thing through it.",
+      "lesson_ref": {
+        "part": "Part 1 — Learning Session",
+        "segment": "Zero trust in one sentence",
+        "label": "CSB 1.02 Part 1: verify the channel, not the claim",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-07-reset-email",
+      "time": "13:15",
+      "kind": "alert",
+      "truth": "benign",
+      "title": "The reset email that was real",
+      "alert_text": "Rosa Lindqvist, the bookkeeper, is staring at a 'reset your password' email from the payroll provider and doing nothing. 'After today,' she says, 'I am not clicking anything ever again.' She did phone the provider this morning about a lockout.",
+      "objectives": [
+        "c"
+      ],
+      "evidence": [
+        {
+          "id": "ev-reset-headers",
+          "label": "The email's full headers",
+          "cost_minutes": 4,
+          "diagnostic_value": 3,
+          "content": "Sent from the payroll provider's own mail servers; the gateway's authentication checks (SPF and DKIM) pass for the provider's real domain. The message was not sent from a lookalike or a free-mail account.",
+          "why_it_matters": "Headers are where an email's claimed identity gets checked against its actual one. This morning's lure failed this test on sight; this message passes it. Same desk, same day, opposite verdicts — that contrast is the chapter working as designed."
+        },
+        {
+          "id": "ev-reset-callog",
+          "label": "The provider's support call log",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "Call at 11:58 today from the firm's number: Rosa, locked out after the morning's events, verified by phone and asked for a reset link. Agent sent it at 12:03. The email arrived at 12:04.",
+          "why_it_matters": "A message you asked for, arriving a minute after you asked, from the address you asked, is the least surprising object in the world. Matching a message to a request you made is verification in its simplest form."
+        },
+        {
+          "id": "ev-reset-destination",
+          "label": "Where the email's button leads",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "The button's destination is the provider's real portal address — the same one on the firm's bookmark list, character for character.",
+          "why_it_matters": "Display text can say anything; destinations are harder to dress up. Checking the actual destination is the habit that would have saved Tom at 11:40, and here it clears Rosa instead. One habit, both directions."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-reset-reassure",
+          "label": "Walk Rosa through the checks so she can see it is genuine — then suggest she arrive from the bookmark and request a fresh link there anyway",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Both halves right: the email is verified genuine, and the habit you leave her with — arrive from the bookmark, not the message — is stronger than any single verdict. You also gave her the checks, not just the answer, which is how a desk teaches instead of merely ruling."
+        },
+        {
+          "id": "act-reset-ignore",
+          "label": "Tell her to ignore the email and phone the provider again to reset over the phone",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "Nothing bad happens, and nothing is learned. Rosa stays frightened of her inbox, the firm pays for a second support call, and a genuine message gets treated as an attack — a small false alarm, but the same shape as the big ones."
+        },
+        {
+          "id": "act-reset-block",
+          "label": "Report it as phishing and block the payroll provider's domain",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "Blocking the real payroll provider on the day before the payroll run is the costliest click of the afternoon. Every check said genuine: headers, call log, destination. A desk that blocks its own payroll has not become safer; it has become the incident."
+        }
+      ],
+      "debrief_concept": "Recovery is part of account security, not an exception to it. A reset you requested, verified against headers, a call log and a destination, is the system working. The skill is telling this email from this morning's lure — and being able to say exactly why.",
+      "lesson_ref": {
+        "part": "Part 3 — Coding Session",
+        "segment": "Recovery codes and the reset path",
+        "label": "CSB 1.02 Part 3: recovery, done survivably",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-08-helpdesk-pretext",
+      "time": "14:20",
+      "kind": "alert",
+      "truth": "attack",
+      "title": "The finance lead who was not",
+      "alert_text": "Phone call to the desk: 'Martin Okafor, finance lead. I am locked out and the payment run is at three. Read me the one-time code from the office tablet — or just turn off MFA on my account for an hour.' The voice is brisk, senior, and in a hurry.",
+      "objectives": [
+        "d"
+      ],
+      "evidence": [
+        {
+          "id": "ev-caller-number",
+          "label": "The caller's number",
+          "cost_minutes": 3,
+          "diagnostic_value": 3,
+          "content": "The call arrived from a mobile number that is not in the firm's directory. Martin's directory number is a different one, held by the firm for years.",
+          "why_it_matters": "Voices can be performed — and these days, cloned. A number in the directory is a channel you chose in advance. The caller chose their channel; that choice is itself the evidence."
+        },
+        {
+          "id": "ev-caller-diary",
+          "label": "Martin's diary and directory card",
+          "cost_minutes": 2,
+          "diagnostic_value": 3,
+          "content": "Directory card: Martin Okafor, finance lead, with his known number. Diary: 'Client meeting room 2, 13:30-15:00 — do not disturb, year-end close.' The meeting is in the building.",
+          "why_it_matters": "The real Martin is thirty feet away in a meeting that runs until the payment run itself. The callback now has an address: ring the directory number, or walk down the corridor. Pretexts hate corridors."
+        },
+        {
+          "id": "ev-caller-ticket",
+          "label": "Helpdesk ticket check",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "No ticket from Martin today. The 15:00 payment run is real — it is on the finance calendar, as it is every Tuesday.",
+          "why_it_matters": "A true fact inside a false story is the oldest pretext construction there is. The payment run being real proves the caller reads a calendar; it proves nothing about whose voice is on the phone."
+        },
+        {
+          "id": "ev-caller-signin",
+          "label": "Martin's sign-in status",
+          "cost_minutes": 3,
+          "diagnostic_value": 1,
+          "content": "Martin signed in at 08:12 from the office. No failed attempts, no lockout events on his account today.",
+          "why_it_matters": "Corroborating, not decisive on its own — accounts can lock in ways logs lag behind. But a locked-out man with no lockout is one more disagreement between the story and the record, and the record keeps winning."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-pretext-callback",
+          "label": "Refuse the code and the bypass. Say you will call back on the directory number — then do it, and warn Martin and the finance team",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "The callback is the whole defence in one move: it moves the conversation to a channel chosen in advance, which a pretext cannot follow you down. Refusing both requests matters too — the code and the bypass were the same theft wearing two coats."
+        },
+        {
+          "id": "act-pretext-quiz",
+          "label": "Quiz the caller: ask which client Martin billed last and what the payment run totals",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "Better than complying, weaker than the callback. Knowledge questions feel strong and are not: billing details live in profiles, inboxes and small talk, and a prepared caller has done homework. Worse, every question you ask teaches the caller what the real answers should sound like. The directory number cannot be researched into existence."
+        },
+        {
+          "id": "act-pretext-comply",
+          "label": "Read the code: the payment run is real and the deadline is in forty minutes",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "The deadline was the weapon. Urgency is not a property of the request; it is a tool of the requester, tuned precisely to make verification feel like obstruction. A one-time code read aloud is a key handed over — and this caller had already shown you a wrong number, a missing ticket and a man who was, in fact, in meeting room 2."
+        }
+      ],
+      "debrief_concept": "Zero trust, applied to the desk itself: never trust, always verify — and verify on a channel you chose before the pressure started. The person most authorised to sound urgent is the person whose voice an attacker will borrow.",
+      "lesson_ref": {
+        "part": "Part 1 — Learning Session",
+        "segment": "Zero trust is a habit, not a product",
+        "label": "CSB 1.02 Part 1 and CSB 1.04: the callback defeats the pretext",
+        "video_url": null,
+        "timestamp": null
+      }
+    },
+    {
+      "id": "beat-09-mailbox-rule",
+      "time": "15:30",
+      "kind": "alert",
+      "conditional": true,
+      "variants": [
+        {
+          "when_flag": "fatigue_session_alive",
+          "truth": "attack",
+          "title": "The rule nobody at the firm wrote",
+          "alert_text": "The mail system flags a new rule on Priya's mailbox, created at 15:02: messages containing 'invoice' or 'payment' are auto-forwarded to an outside address. Priya says she has never made a mail rule in her life.",
+          "origin_note": "This alert exists because of a decision you made at 10:05: the session from the approved prompt was never revoked, and it has been quietly at work since.",
+          "objectives": [
+            "c"
+          ],
+          "evidence": [
+            {
+              "id": "ev-rule-details",
+              "label": "The rule's details",
+              "cost_minutes": 3,
+              "diagnostic_value": 3,
+              "content": "Rule created 15:02 by the session that began 09:58 in the other city. Forwards messages matching 'invoice' or 'payment' to an address at a lookalike mail domain. The original stays in the inbox, so nothing looks missing.",
+              "why_it_matters": "Created by the session, aimed at money words, forwarding outside, leaving the originals in place: every property of the rule is the attacker's shopping list. This is what the morning's live session was for."
+            },
+            {
+              "id": "ev-rule-session",
+              "label": "The session list, again",
+              "cost_minutes": 3,
+              "diagnostic_value": 3,
+              "content": "The other-city session on Priya's account is still active. It has been continuously live since 09:58 — through the password change, through lunch, through the payment run.",
+              "why_it_matters": "There it is, in one line: the foothold that a password reset does not kill. Revoking sessions is not administrative tidiness; on this system it is the difference between an incident and an anecdote."
+            },
+            {
+              "id": "ev-rule-forwarded",
+              "label": "What has already gone out",
+              "cost_minutes": 4,
+              "diagnostic_value": 2,
+              "content": "Three messages forwarded since 15:02, all supplier invoices with amounts and bank details. The next payment run is Friday.",
+              "why_it_matters": "The forwarding rule is not the end of the incident; it is the middle. Those three invoices are now a fraud kit, and Friday's run is where they would be spent. Containment includes warning finance before Friday, not just deleting a rule today."
+            }
+          ],
+          "actions": [
+            {
+              "id": "act-rule-full",
+              "label": "Kill the session, delete the rule, reset Priya's credentials, and have finance re-verify the three forwarded invoices before Friday's run",
+              "grade": "best",
+              "score": 1.0,
+              "sets_flag": null,
+              "debrief_note": "Containment in full: foothold, mechanism, credentials, and the blast radius — the three invoices treated as compromised until finance says otherwise. This is also the answer to the morning: every element of this response is what 10:05 asked for, one beat earlier and one incident smaller."
+            },
+            {
+              "id": "act-rule-delete-reset",
+              "label": "Delete the rule and reset her password",
+              "grade": "defensible",
+              "score": 0.5,
+              "sets_flag": null,
+              "debrief_note": "The rule is gone and the password is new — and the session that made the rule is still logged in, free to write another one tonight, while three invoices sit in an attacker's inbox unwarned-about. Half of containment is the half that faces forward."
+            },
+            {
+              "id": "act-rule-delete-only",
+              "label": "Delete the rule: problem solved",
+              "grade": "harmful",
+              "score": 0.0,
+              "sets_flag": null,
+              "debrief_note": "Deleting the symptom while the session lives is sweeping water back into a running tap. By Friday there can be a new rule, quieter than this one, and the first the firm would know is a supplier asking why their bank details were changed."
+            }
+          ],
+          "debrief_concept": "Consequences compound quietly. A live session is not a loose end; it is an employee the attacker has on staff. Revocation is the move that ends incidents — everything else is tidying around one.",
+          "lesson_ref": {
+            "part": "Part 2 — Whiteboard",
+            "segment": "Board B2: the code-relay timeline, extended to sessions",
+            "label": "CSB 1.02 Part 2: sessions are the real prize",
+            "video_url": null,
+            "timestamp": null
+          }
+        },
+        {
+          "when_flag": null,
+          "truth": "benign",
+          "title": "Priya's tidy-up",
+          "alert_text": "The mail system flags a new rule on Priya's mailbox, created at 15:02: messages containing 'invoice' move to a folder called 'To check'. Given the morning she has had, the system is not the only one feeling jumpy.",
+          "origin_note": "Because the 09:58 session was revoked this morning, every session on this account today is Priya's own. This alert is the system doing to Priya what the morning taught everyone to watch for — which is exactly why it still has to be checked, not waved through.",
+          "objectives": [
+            "c"
+          ],
+          "evidence": [
+            {
+              "id": "ev-tidy-details",
+              "label": "The rule's details",
+              "cost_minutes": 3,
+              "diagnostic_value": 3,
+              "content": "Rule created 15:02 from the office address, by the session Priya started after her passkey enrolment this morning. Destination: an internal folder, 'To check'. Nothing leaves the mailbox.",
+              "why_it_matters": "Compare this morning's nightmare shape: internal destination, her own session, her own building. Same mechanism — a mail rule — opposite meaning. Mechanisms are not verdicts; properties are."
+            },
+            {
+              "id": "ev-tidy-chat",
+              "label": "Priya's message in the team chat",
+              "cost_minutes": 2,
+              "diagnostic_value": 2,
+              "content": "14:47 — 'after this morning I am sorting my invoice rules out, everything into one folder so nothing gets missed again.'",
+              "why_it_matters": "Announced before it happened, in her own channel, in her own words. The morning's attacker never once announced themselves; the contrast is the tell."
+            }
+          ],
+          "actions": [
+            {
+              "id": "act-tidy-confirm",
+              "label": "Confirm with Priya in person, note the rule as hers, and close the alert",
+              "grade": "best",
+              "score": 1.0,
+              "sets_flag": null,
+              "debrief_note": "Checked, confirmed, closed — the full zero-trust motion, ending in trust that was earned by evidence. After the morning she had, being verified politely is also how Priya learns the new system protects her rather than suspects her."
+            },
+            {
+              "id": "act-tidy-leave",
+              "label": "Leave the rule and note it for Friday's review without asking her",
+              "grade": "defensible",
+              "score": 0.5,
+              "sets_flag": null,
+              "debrief_note": "Low harm, but an unasked question on the one account that was genuinely attacked today deserved the two-minute conversation. Friday's review would have spent longer wondering than today spent asking."
+            },
+            {
+              "id": "act-tidy-punish",
+              "label": "Delete the rule and revoke her sessions again, just in case",
+              "grade": "harmful",
+              "score": 0.0,
+              "sets_flag": null,
+              "debrief_note": "This punishes the one person who did everything right after being attacked — passkey enrolled, tidy habits forming — and teaches the whole firm that cooperation with the desk gets your work deleted. False alarms have a culture cost, and the culture is a control."
+            }
+          ],
+          "debrief_concept": "The same mechanism can be an attack or a tidy-up; the properties decide. A defender who cannot tell them apart will eventually treat every user as an incident and every incident as a user.",
+          "lesson_ref": {
+            "part": "Part 2 — Whiteboard",
+            "segment": "Board B2: the code-relay timeline, extended to sessions",
+            "label": "CSB 1.02 Part 2: sessions are the real prize",
+            "video_url": null,
+            "timestamp": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "beat-10-set-the-policy",
+      "time": "16:50",
+      "kind": "decision",
+      "truth": "policy",
+      "title": "Set the policy",
+      "alert_text": "Last item of the shift. The managing partner wants the firm's new account rules in writing tonight, after the day the firm has had. Three drafts are on the table. The numbers from the whiteboard are in your evidence tray — use them.",
+      "objectives": [
+        "a",
+        "c"
+      ],
+      "evidence": [
+        {
+          "id": "ev-style-a",
+          "label": "Style card A: the clever password",
+          "cost_minutes": 2,
+          "diagnostic_value": 3,
+          "content": "Eight characters, chosen from 94 keyboard symbols: 94 to the power 8, about 6.1 times 10 to the 15 — roughly six million billion combinations. Sounds enormous. It is the smallest number on this table, and a human asked to invent one produces something far weaker than random: a word, a year, a symbol at the end.",
+          "why_it_matters": "This is the whiteboard's first lesson with its working shown: guessing cost is a count of combinations, and eight characters — however clever — is a small count. Complexity rules exist to make this number feel bigger than it is."
+        },
+        {
+          "id": "ev-style-b",
+          "label": "Style card B: the passphrase",
+          "cost_minutes": 2,
+          "diagnostic_value": 3,
+          "content": "Five words drawn from a 2,000-word list: 2,000 to the power 5, about 3.2 times 10 to the 16 — roughly five times style A, from something a person can actually remember and type. Six words takes it to about 6.4 times 10 to the 19.",
+          "why_it_matters": "Length beats cleverness, arithmetically. Five ordinary words out-guess eight tortured characters, and nobody writes a passphrase on a sticky note."
+        },
+        {
+          "id": "ev-style-c",
+          "label": "Style card C: the manager's password",
+          "cost_minutes": 2,
+          "diagnostic_value": 3,
+          "content": "Sixteen random characters from a password manager: 94 to the power 16, about 3.7 times 10 to the 31 — style A's number, squared. And because the manager remembers it, it can be unique to this one account, which is the property that defeats stuffing and spraying outright.",
+          "why_it_matters": "The manager changes the question. Humans are the memory bottleneck; remove memory from the job and both length and uniqueness become free. This card is why the policy below can demand what it demands."
+        },
+        {
+          "id": "ev-relay-note",
+          "label": "A note from this morning",
+          "cost_minutes": 3,
+          "diagnostic_value": 2,
+          "content": "From today's queue: a one-time approval was surrendered under repetition at 09:58, and a voice on a phone asked for a code at 14:20. Codes and approvals travel through people. A passkey does not travel at all: it answers only the genuine site, from the enrolled device, and there is nothing to read out, relay, or approve under pressure.",
+          "why_it_matters": "Policy is where today's evidence becomes tomorrow's default. A policy that keeps relayable codes as the standard second factor has read this morning's log and decided to have the same morning again."
+        }
+      ],
+      "actions": [
+        {
+          "id": "act-policy-passkeys",
+          "label": "Adopt: manager for everyone, passphrases of five words or manager-generated passwords, passkeys the default second factor (codes as fallback only), no routine forced changes, recovery codes printed and sealed in the office safe",
+          "grade": "best",
+          "score": 1.0,
+          "sets_flag": null,
+          "debrief_note": "Every clause is one of today's lessons wearing a suit: uniqueness and length from the guessing-cost cards, a phishing-resistant default from the 09:58 approval and the 14:20 phone call, rotation only on evidence (a calendar is not evidence), and a recovery plan that survives a lost phone because it was never only in the phone."
+        },
+        {
+          "id": "act-policy-long-codes",
+          "label": "Adopt: manager for everyone and long passphrases, no routine forced changes — but keep one-time codes as the standard second factor",
+          "grade": "defensible",
+          "score": 0.5,
+          "sets_flag": null,
+          "debrief_note": "The password half is fully right, and it will serve the firm well. The second-factor half keeps the one door today proved openable: a code can be relayed, an approval can be worn down. Passkeys were available in this draft and the draft declined them. Expect a morning like today's, at longer intervals."
+        },
+        {
+          "id": "act-policy-theatre",
+          "label": "Adopt: passwords of at least eight characters with mixed case, a number and a symbol, changed every 30 days, second factor by text-message code, and no writing passwords down",
+          "grade": "harmful",
+          "score": 0.0,
+          "sets_flag": null,
+          "debrief_note": "Complexity theatre, renewed for another season. Eight characters is the smallest guessing cost on the table; monthly forced changes teach staff to pick weaker, predictable passwords and to welcome 'reset' emails from strangers; texted codes are the most relayable factor there is; and 'never write it down' without a manager is an instruction to reuse. This policy would have caused, not prevented, most of today's queue."
+        }
+      ],
+      "debrief_concept": "Guessing cost is arithmetic, not aesthetics: count the combinations and let the count decide. Then make the strong thing the easy thing — a manager for memory, a passkey for the second factor — because a policy people cannot follow becomes a policy people route around.",
+      "lesson_ref": {
+        "part": "Part 4 — Tutorial",
+        "segment": "The playbook exercise: your account-security section",
+        "label": "CSB 1.02 Part 4: write the account-security section of your playbook",
+        "video_url": null,
+        "timestamp": null
+      }
+    }
+  ],
+  "case_cards": [
+    {
+      "beat_id": "beat-01-login-storm",
+      "title": "In the real world: one password, no second factor",
+      "text": "In May 2021 the Colonial Pipeline, the largest fuel pipeline in the United States, shut down for days after a ransomware attack. Reporting on the investigation found the attackers entered through a legacy VPN account whose password had been compromised — an account with no multi-factor authentication behind it. One working password, with nothing behind it, was enough to close a pipeline.",
+      "source_label": "CISA and FBI advisory AA21-131A, DarkSide Ransomware",
+      "source_url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-131a"
+    },
+    {
+      "beat_id": "beat-03-mfa-fatigue",
+      "title": "In the real world: the approval that wore someone down",
+      "text": "In September 2022 an attacker holding an Uber contractor's password kept triggering two-factor approval requests until the contractor, after initially blocking them, accepted one. Uber's own security update describes the sequence; from that single approval the attacker reached internal tools including G-Suite and Slack. The second factor worked exactly as designed. The human holding it was the part that failed — which is an argument about factor design, not about the contractor.",
+      "source_label": "Uber security update, September 2022",
+      "source_url": "https://www.uber.com/us/en/newsroom/security-update/"
+    },
+    {
+      "beat_id": "beat-05-padlock-site",
+      "title": "In the real world: most phishing sites have the padlock too",
+      "text": "The Anti-Phishing Working Group's trend reports have found for years that the great majority of phishing sites are served over HTTPS with valid certificates — certificates are free and automatic now, for everyone, including criminals. A certificate proves your connection to an address is encrypted. It has never vouched for who owns the address.",
+      "source_label": "APWG Phishing Activity Trends Reports",
+      "source_url": "https://apwg.org/trendsreports/"
+    },
+    {
+      "beat_id": "beat-08-helpdesk-pretext",
+      "title": "In the real world: the help desk is a target, not a bystander",
+      "text": "The group tracked as Scattered Spider built its playbook on calls like this morning's: posing as employees to persuade IT help desks to reset passwords and transfer MFA, sometimes across several patient phone calls, and posing as IT staff to talk employees out of one-time codes. It worked against large companies with professional help desks. The callback on a known number is not politeness or paranoia; it is the control this exact playbook cannot beat.",
+      "source_label": "CISA advisory AA23-320A, Scattered Spider",
+      "source_url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a"
+    },
+    {
+      "beat_id": "beat-10-set-the-policy",
+      "title": "In the real world: the guidelines agree with the arithmetic",
+      "text": "NIST's digital identity guidelines, SP 800-63B, direct verifiers to favour length over composition rules, to screen new passwords against lists of breached and commonly used values, and not to force periodic password changes without evidence of compromise. The complexity theatre in draft three is not merely weak; it is the opposite of the current guidance.",
+      "source_label": "NIST SP 800-63B, Digital Identity Guidelines",
+      "source_url": "https://pages.nist.gov/800-63-3/sp800-63b.html"
+    }
+  ],
+  "playbook_prefill": {
+    "best": "My account-security rules. Every account gets its own password, generated and remembered by my password manager — never by me, and never reused. Where I must type, I use a passphrase of at least five words. Passkeys or a hardware key are my default second factor wherever they are offered; one-time codes are a fallback only, because a code can be relayed or approved under pressure and a passkey cannot. My recovery codes are printed and sealed in the office safe, not photographed on my phone. Passwords change when there is evidence of compromise, not because the calendar says so. And my rule for every request, however urgent it sounds: never trust, always verify — I call back on the number I already have.",
+    "defensible": "My account-security rules (draft — one clause short). Every account gets its own password, generated and remembered by my password manager — never reused. Where I must type, I use a passphrase of at least five words, and passwords change on evidence of compromise, not by calendar. My recovery codes are printed and sealed in the office safe. [Before you call this finished, revisit the second-factor clause: this draft keeps one-time codes as the standard. Beat 3 of the shift is what a code is worth under pressure. Rewrite this paragraph with passkeys as the default, codes as the fallback, and add the sentence: never trust, always verify.]",
+    "harmful": "My account-security rules (draft — this needs the chapter again). [This draft chose complexity over length: eight characters with mixed case and symbols is the smallest guessing cost on the whiteboard — about six million billion combinations, against a five-word passphrase at roughly five times that, and a manager-generated password at that number squared. It also forces monthly changes, which teaches reuse, and keeps texted codes, which can be relayed. Start the paragraph again from the manager: unique passwords you do not have to remember, passkeys as the default second factor, recovery codes printed and sealed, and the sentence the whole chapter hangs on — never trust, always verify.]"
+  }
+}

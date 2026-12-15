@@ -1,0 +1,21 @@
+# Chapter Shifts — Render blueprint.
+# One web service: the build installs the backend, builds the React
+# frontend, and the start command serves both from FastAPI (the API at
+# /graphql, the app at /). Free plan is fine for the pilot.
+services:
+  - type: web
+    name: chapter-shifts
+    env: python
+    plan: free
+    buildCommand: >-
+      pip install -r backend/requirements.txt &&
+      cd frontend && npm install && npm run build
+    startCommand: >-
+      uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: CHAPTER_SHIFTS_PACKS
+        value: packs
+      - key: CHAPTER_SHIFTS_DATA
+        value: /tmp/chapter-shifts-data
+      - key: PYTHON_VERSION
+        value: 3.12.3
